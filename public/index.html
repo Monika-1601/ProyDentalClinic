@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citas del Consultorio Dental</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Consultorio Dental · Agenda y Control Financiero</h1>
+    <nav id="nav" hidden>
+      <button data-view="patients">Pacientes</button>
+      <button data-view="agenda">Agenda</button>
+      <button data-view="supervisor">Supervisor</button>
+      <button data-view="reports">Reportes</button>
+      <button data-view="admin">Catálogo</button>
+      <span id="who"></span>
+      <button id="logout">Salir</button>
+    </nav>
+  </header>
+
+  <div id="alert" role="status" aria-live="polite" hidden></div>
+
+  <form id="login-form" class="overlay" novalidate>
+    <h2>Iniciar sesión</h2>
+    <label>Usuario <input name="username" autocomplete="username"></label>
+    <label>Clave <input name="password" type="password" autocomplete="current-password"></label>
+    <button>Ingresar</button>
+  </form>
+
+  <main id="app" hidden>
+    <section id="view-patients">
+      <form id="search-form" novalidate>
+        <h2>Buscar ficha</h2>
+        <label>Tipo <select name="docType" class="doc-types"></select></label>
+        <label>N° de documento <input name="docNumber"></label>
+        <button>Buscar</button>
+        <pre id="search-result"></pre>
+      </form>
+      <form id="patient-form" novalidate>
+        <h2>Nueva ficha</h2>
+        <label>Tipo de documento <select name="docType" class="doc-types"></select></label>
+        <label>N° de documento <input name="docNumber"></label>
+        <label>Nombres <input name="firstName"></label>
+        <label>Apellidos <input name="lastName"></label>
+        <label>Código país <input name="phoneCode" value="+51"></label>
+        <label>Celular principal <input name="phone"></label>
+        <label>Código país alterno <input name="altCode" value="+51"></label>
+        <label>Celular alterno <input name="alt"></label>
+        <label>Correo <input name="email" type="email"></label>
+        <small id="patient-hint"></small>
+        <button>Guardar ficha</button>
+      </form>
+    </section>
+
+    <section id="view-agenda" hidden>
+      <form id="appointment-form" novalidate>
+        <h2>Nueva cita</h2>
+        <label>Tipo <select name="docType" class="doc-types"></select></label>
+        <label>N° de documento <input name="docNumber"></label>
+        <label>Odontólogo <select name="dentistId" class="dentists"></select></label>
+        <label>Consultorio <select name="roomId" class="rooms"></select></label>
+        <label>Fecha <input name="date" type="date"></label>
+        <label>Hora <input name="time" type="time"></label>
+        <button>Programar cita</button>
+      </form>
+
+      <h2>Citas</h2>
+      <table>
+        <thead><tr><th>N°</th><th>Paciente</th><th>Fecha y hora</th><th>Odontólogo</th><th>Consultorio</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="appointments"></tbody>
+      </table>
+
+      <div id="detail" hidden>
+        <h2 id="detail-title"></h2>
+        <p>Estado: <strong id="detail-status"></strong> <span id="detail-overdue" class="badge"></span></p>
+        <p id="detail-info"></p>
+        <p id="detail-marks"></p>
+        <p id="detail-channels"></p>
+        <p id="detail-observation"></p>
+        <button id="resend" type="button">Reenviar</button>
+        <button id="notice" type="button">Enviar aviso</button>
+
+        <form id="payment-form" novalidate>
+          <h3>Registrar pago</h3>
+          <label>Entidad <select name="entity" class="entities"></select></label>
+          <label>N° de operación <input name="operation"></label>
+          <label>Monto (S/) <input name="amount" inputmode="decimal"></label>
+          <label>Fecha y hora de pago <input name="paidAt" placeholder="AAAA-MM-DD HH:mm"></label>
+          <label class="check"><input name="fullPayment" type="checkbox"> El pago cubre el 100 % del costo</label>
+          <button>Guardar y Confirmar</button>
+        </form>
+
+        <form id="cancel-form" novalidate>
+          <h3>Cancelar o reprogramar</h3>
+          <label>Motivo <select name="reason" class="reasons"></select></label>
+          <label id="detail-field" hidden>Detalle <input name="detail"></label>
+          <div id="reschedule-fields" hidden>
+            <label>Nueva fecha <input name="date" type="date"></label>
+            <label>Nueva hora <input name="time" type="time"></label>
+            <label>Odontólogo <select name="dentistId" class="dentists"></select></label>
+            <label>Consultorio <select name="roomId" class="rooms"></select></label>
+          </div>
+          <button>Cancelar cita</button>
+        </form>
+      </div>
+      <h2>Avisos internos</h2>
+      <ul id="inbox"></ul>
+    </section>
+
+    <section id="view-supervisor" hidden>
+      <h2>Bandeja de duplicidades</h2>
+      <table>
+        <thead><tr><th>N°</th><th>Paciente</th><th>Operación</th><th>Plazo</th><th></th></tr></thead>
+        <tbody id="pending"></tbody>
+      </table>
+      <div id="compare" hidden>
+        <h2>Vista comparativa</h2>
+        <table>
+          <thead><tr><th>Dato</th><th>Cita Original</th><th>Cita Nueva</th></tr></thead>
+          <tbody id="compare-rows"></tbody>
+        </table>
+        <form id="resolve-form" novalidate>
+          <label>Sustento o motivo <textarea name="justification"></textarea></label>
+          <label class="check"><input name="originalError" type="checkbox"> El error fue en la cita original</label>
+          <button value="approve">Aprobar y Confirmar Cita</button>
+          <button value="reject">Rechazar operación</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="view-reports" hidden>
+      <form id="report-form" novalidate>
+        <h2>Reportes</h2>
+        <label>Reporte <select name="type">
+          <option value="confirmed">Citas Confirmadas</option>
+          <option value="cancelled">Citas Canceladas</option>
+          <option value="incidents">Incidencias por Duplicidad</option>
+        </select></label>
+        <label>Desde <input name="from" type="date"></label>
+        <label>Hasta <input name="to" type="date"></label>
+        <label>Entidad <select name="entity" class="entities"></select></label>
+        <button>Consultar</button>
+        <button type="button" data-export="xlsx">Exportar Excel</button>
+        <button type="button" data-export="pdf">Exportar PDF</button>
+      </form>
+      <table>
+        <thead><tr id="report-head"></tr></thead>
+        <tbody id="report-rows"></tbody>
+      </table>
+      <ul id="report-totals"></ul>
+      <ol id="report-ranking"></ol>
+    </section>
+
+    <section id="view-admin" hidden>
+      <form id="entity-form" novalidate>
+        <h2>Entidades financieras</h2>
+        <label>Nueva entidad <input name="name"></label>
+        <button>Agregar</button>
+        <ul id="entity-list"></ul>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
